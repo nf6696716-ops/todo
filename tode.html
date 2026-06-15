@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Todo App</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+  body {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: start;
+    padding: 40px 20px;
+  }
+ .container {
+    background: white;
+    width: 100%;
+    max-width: 500px;
+    padding: 30px;
+    border-radius: 15px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+  }
+  h1 { text-align: center; color: #667eea; margin-bottom: 25px; }
+ .input-box { display: flex; gap: 10px; margin-bottom: 15px; }
+  input {
+    flex: 1;
+    padding: 12px 15px;
+    border: 2px solid #ddd;
+    border-radius: 8px;
+    font-size: 16px;
+    outline: none;
+  }
+  input:focus { border-color: #667eea; }
+  button {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: 0.3s;
+  }
+ .add-btn { background: #667eea; color: white; }
+ .add-btn:hover { background: #5568d3; }
+ .delete-all-btn {
+    width: 100%;
+    background: #ff4757;
+    color: white;
+    margin-bottom: 20px;
+  }
+ .delete-all-btn:hover { background: #e84118; }
+ .error { color: #ff4757; font-size: 14px; margin-bottom: 10px; display: none; }
+  ul { list-style: none; }
+  li {
+    background: #f8f9fa;
+    padding: 12px 15px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  li.editing input { flex: 1; }
+ .btn-group { display: flex; gap: 5px; }
+ .edit-btn { background: #2ed573; color: white; padding: 6px 12px; }
+ .delete-btn { background: #ff6348; color: white; padding: 6px 12px; }
+ .save-btn { background: #1e90ff; color: white; padding: 6px 12px; }
+ .empty { text-align: center; color: #aaa; padding: 20px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>📝 My Todo List</h1>
+
+  <div class="input-box">
+    <input type="text" id="todoInput" placeholder="Add a new todo...">
+    <button class="add-btn" onclick="addTodo()">Add</button>
+  </div>
+  <p class="error" id="errorMsg">Todo khali nahi ho sakta!</p>
+
+  <button class="delete-all-btn" onclick="deleteAll()">Delete All Todos</button>
+
+  <ul id="todoList"></ul>
+</div>
+
+<script>
+  let todos = JSON.parse(localStorage.getItem('todos')) || [];
+
+  function saveTodos() {
+    localStorage.setItem('todos', JSON.stringify(todos));
+  }
+
+  function renderTodos() {
+    const list = document.getElementById('todoList');
+    if (todos.length === 0) {
+      list.innerHTML = '<p class="empty">Abhi koi todo nahi hai</p>';
+      return;
+    }
+
+    list.innerHTML = todos.map((todo, index) => `
+      <li id="todo-${index}">
+        <span>${todo}</span>
+        <div class="btn-group">
+          <button class="edit-btn" onclick="editTodo(${index})">Edit</button>
+          <button class="delete-btn" onclick="deleteTodo(${index})">Delete</button>
+        </div>
+      </li>
+    `).join('');
+  }
+
+  function addTodo() {
+    const input = document.getElementById('todoInput');
+    const errorMsg = document.getElementById('errorMsg');
+    const value = input.value.trim();
+
+    // Validation
+    if (value === '') {
+      errorMsg.style.display = 'block';
+      input.focus();
+      return;
+    }
+    errorMsg.style.display = 'none';
+
+    todos.push(value);
+    saveTodos();
+    renderTodos();
+    input.value = '';
+  }
+
+  function deleteTodo(index) {
+    if (confirm('Ye todo delete karna hai?')) {
+      todos.splice(index, 1);
+      saveTodos();
+      renderTodos();
+    }
+  }
+
+  function deleteAll() {
+    if (todos.length === 0) return alert('Koi todo nahi hai!');
+    if (confirm('Saare todos delete karne hain?')) {
+      todos = [];
+      saveTodos();
+      renderTodos();
+    }
+  }
+
+  function editTodo(index) {
+    const li = document.getElementById(`todo-${index}`);
+    const currentText = todos[index];
+
+    li.innerHTML = `
+      <input type="text" value="${currentText}" id="editInput-${index}">
+      <div class="btn-group">
+        <button class="save-btn" onclick="saveEdit(${index})">Save</button>
+        <button class="delete-btn" onclick="renderTodos()">Cancel</button>
+      </div>
+    `;
+    document.getElementById(`editInput-${index}`).focus();
+  }
+
+  function saveEdit(index) {
+    const input = document.getElementById(`editInput-${index}`);
+    const newValue = input.value.trim();
+
+    if (newValue === '') {
+      alert('Todo khali nahi ho sakta!');
+      return;
+    }
+
+    todos[index] = newValue;
+    saveTodos();
+    renderTodos();
+  }
+
+  // Enter key se bhi add ho jaye
+  document.getElementById('todoInput').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') addTodo();
+  });
+
+  // Page load pe todos show karo
+  renderTodos();
+</script>
+
+</body>
+</html>
